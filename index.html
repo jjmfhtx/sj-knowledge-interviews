@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Knowledge Interviews</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --maroon: #8b0000; --maroon-dark: #6e0000; --green: #1a6e2e; --ink: #1a1a1a; --muted: #666; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5; color: var(--ink);
+      min-height: 100vh; display: flex; justify-content: center;
+      padding: 20px 16px 40px;
+    }
+    .card {
+      background: #fff; border-radius: 14px; box-shadow: 0 2px 16px rgba(0,0,0,.10);
+      max-width: 560px; width: 100%; padding: 28px 22px; align-self: flex-start;
+    }
+    .logo { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--maroon); margin-bottom: 18px; }
+    h1 { font-size: 22px; line-height: 1.3; margin-bottom: 8px; }
+    .subtitle { font-size: 15px; color: #555; line-height: 1.55; margin-bottom: 20px; }
+    .step { display: none; }
+    .step.active { display: block; }
+    .field-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #888; margin: 14px 0 6px; }
+    input[type=text], textarea {
+      width: 100%; padding: 12px 13px; font: inherit; font-size: 16px; /* 16px stops iOS zooming in */
+      border: 1.5px solid #ccc; border-radius: 9px; outline: none;
+    }
+    input[type=text]:focus, textarea:focus { border-color: var(--maroon); }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+           padding: 13px 20px; border-radius: 9px; border: 0; font: inherit; font-size: 16px; font-weight: 700;
+           cursor: pointer; min-height: 48px; }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn-primary { background: var(--maroon); color: #fff; }
+    .btn-primary:not(:disabled):active { background: var(--maroon-dark); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-gray { background: #e9e9e9; color: var(--ink); }
+    .btn-block { width: 100%; }
+    .link-btn { background: none; border: 0; color: #777; text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; padding: 8px 4px; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .row .btn { flex: 1; }
+    .mt { margin-top: 18px; }
+
+    /* Question list */
+    .who-bar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; font-size: 14px; color: var(--muted); }
+    .q-list { display: flex; flex-direction: column; gap: 10px; }
+    .q-card { display: block; width: 100%; text-align: left; background: #fff; border: 1.5px solid #ddd; border-radius: 11px;
+              padding: 14px 16px; font: inherit; cursor: pointer; }
+    .q-card:hover, .q-card:focus { border-color: var(--maroon); background: #fffafa; outline: none; }
+    .q-card .q { font-weight: 650; font-size: 16px; line-height: 1.4; }
+    .q-card .d { color: #666; font-size: 13.5px; line-height: 1.45; margin-top: 4px; }
+    .q-card .done { color: var(--green); font-size: 13px; font-weight: 700; margin-top: 6px; }
+
+    /* Recorder */
+    .q-box { background: #fdf8ee; border: 1.5px solid #e8d9a0; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+    .q-box .q { font-size: 19px; font-weight: 700; line-height: 1.35; }
+    .q-box .d { font-size: 14px; color: #6b5a1e; margin-top: 6px; line-height: 1.5; }
+    .recorder { background: #1b1b1b; color: #fff; border-radius: 12px; padding: 22px 18px; margin-bottom: 14px; text-align: center; }
+    .clock { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .state { font-size: 14px; color: #bbb; margin-top: 4px; min-height: 20px; display: flex; gap: 6px; justify-content: center; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #e33; animation: pulse 1s infinite; display: none; }
+    .recording .dot { display: inline-block; }
+    @keyframes pulse { 50% { opacity: .2; } }
+    .meter { height: 8px; background: #333; border-radius: 4px; overflow: hidden; margin: 14px auto 0; max-width: 320px; }
+    .meter > div { height: 100%; width: 0; background: linear-gradient(90deg, #4caf50, #cddc39, #ff9800); transition: width .08s; }
+    audio { width: 100%; margin: 4px 0 12px; }
+
+    .notice { border-radius: 9px; padding: 12px 14px; font-size: 14px; line-height: 1.5; margin-bottom: 14px; }
+    .notice.info  { background: #edf7ef; border: 1.5px solid #a8d5b0; color: #1a5e2a; }
+    .notice.warn  { background: #fff4e5; border: 1.5px solid #f0c88a; color: #7a4a00; }
+    .notice.error { background: #fdecec; border: 1.5px solid #efb0b0; color: #8b0000; }
+    .small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .tips { background: #f7f7f7; border-radius: 9px; padding: 12px 14px; margin-bottom: 14px; }
+    .tips li { margin: 3px 0 0 18px; }
+
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%;
+               animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .center { text-align: center; }
+    .big-check { font-size: 56px; margin: 10px 0 12px; }
+  </style>
+</head>
+<body>
+<main class="card">
+  <div class="logo">Strake Jesuit · <span class="app-title">Knowledge Interviews</span></div>
+
+  <!-- Loading / fatal error -->
+  <section class="step active" id="step-loading">
+    <p class="small" id="loading-msg">Loading the questions…</p>
+  </section>
+
+  <!-- 1. Who are you -->
+  <section class="step" id="step-name">
+    <h1>Share what you know</h1>
+    <p class="subtitle">Pick a question and answer it out loud, the way you'd explain it to a new colleague over coffee. Talk as long as you like; you can listen back before you send.</p>
+    <p class="small" id="privacy-note"></p>
+    <label class="field-label" for="name">Your name</label>
+    <input id="name" type="text" autocomplete="name" maxlength="80" placeholder="First and last name">
+    <label class="field-label" for="role">Your role or department <span style="text-transform:none;font-weight:400">(optional)</span></label>
+    <input id="role" type="text" autocomplete="organization-title" maxlength="80" placeholder="e.g. Science teacher, Registrar">
+    <button class="btn btn-primary btn-block mt" id="btn-name" disabled>See the questions</button>
+  </section>
+
+  <!-- 2. Pick a question -->
+  <section class="step" id="step-questions">
+    <div class="who-bar"><span>Answering as <strong id="who"></strong></span><button class="link-btn" id="btn-change-name">Change</button></div>
+    <h1>Pick a question</h1>
+    <p class="subtitle" style="margin-bottom:14px">Answer as many as you like, one at a time.</p>
+    <div class="q-list" id="q-list"></div>
+  </section>
+
+  <!-- 3. Record -->
+  <section class="step" id="step-record">
+    <button class="link-btn" id="btn-back" style="margin:-8px 0 6px -4px">← All questions</button>
+    <div class="q-box"><div class="q" id="rec-q"></div><div class="d" id="rec-d"></div></div>
+
+    <div class="notice info" id="already-notice" style="display:none">
+      You've already answered this one. If you send another answer, both are kept.
+    </div>
+    <div class="notice error" id="mic-error" style="display:none"></div>
+
+    <div class="small tips" id="tips">
+      <strong>Before you record</strong>
+      <ul>
+        <li>Find a quiet spot and hold the phone (or sit at the computer) as if you're on a call.</li>
+        <li>Stories and examples are gold. Names of people and places help later searches.</li>
+        <li>Lost your train of thought? Tap Pause, collect yourself, and carry on.</li>
+      </ul>
+    </div>
+
+    <div class="recorder" id="recorder">
+      <div class="clock" id="clock">0:00</div>
+      <div class="state"><span class="dot"></span><span id="state-text">Ready when you are</span></div>
+      <div class="meter" aria-hidden="true"><div id="meter-bar"></div></div>
+    </div>
+
+    <!-- before / during recording -->
+    <div id="controls-record">
+      <button class="btn btn-primary btn-block" id="btn-record">⏺ Start recording</button>
+      <div class="row" id="controls-live" style="display:none">
+        <button class="btn btn-gray" id="btn-pause">⏸ Pause</button>
+        <button class="btn btn-primary" id="btn-stop">⏹ Finish</button>
+      </div>
+    </div>
+
+    <!-- after recording -->
+    <div id="controls-review" style="display:none">
+      <p class="small" style="margin-bottom:6px">Listen back if you like, then send it.</p>
+      <audio id="review" controls preload="metadata"></audio>
+      <label class="field-label" for="note" style="margin-top:4px">Anything to add in writing? <span style="text-transform:none;font-weight:400">(optional)</span></label>
+      <textarea id="note" maxlength="500" placeholder="Names, spellings, links, or a correction"></textarea>
+      <div class="notice error" id="upload-error" style="display:none;margin-top:12px"></div>
+      <div class="row mt">
+        <button class="btn btn-gray" id="btn-redo">↺ Start over</button>
+        <button class="btn btn-green" id="btn-submit">Send answer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Done -->
+  <section class="step center" id="step-done">
+    <div class="big-check">✅</div>
+    <h1 id="done-title">Thank you!</h1>
+    <p class="subtitle" id="done-msg">Your answer was saved.</p>
+    <button class="btn btn-primary" id="btn-another">Answer another question</button>
+    <p class="small mt">Or just close this page.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── Settings ────────────────────────────────────────────────────────────
+  const CONFIG = {
+    APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbyzchqN6SZbn7a-2q9fufRLNzsbO11dfTEGaOHs9C7cuw24a52NSF1y1xnjJb9Rk6Hr/exec',
+    MAX_MINUTES: 15,
+    PRIVACY_NOTE: 'Your recording is saved to a private school Google Drive folder. ' +
+                  'It is not public; only the people running this project can listen to it.',
+  };
+  // Best first. Safari (iPhone, Mac) records MP4/AAC; Chrome and Android record WebM/Opus; Firefox Ogg.
+  const FORMATS = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/ogg'];
+  const STORE = 'kir:';  // localStorage prefix: name, role, answered question IDs (this device only)
+
+  const ACCESS_KEY = new URLSearchParams(location.search).get('k') || '';
+
+  // ── State ───────────────────────────────────────────────────────────────
+  let questions = [];
+  let current = null;           // { id, q, d }
+  let stream = null, recorder = null, chunks = [], audioBlob = null, format = '';
+  let audioCtx = null, analyser = null, meterRaf = 0;
+  let elapsed = 0, segmentStart = 0, timer = null;
+
+  const $ = id => document.getElementById(id);
+  $('privacy-note').textContent = CONFIG.PRIVACY_NOTE;
+
+  const store = {
+    get: k => { try { return localStorage.getItem(STORE + k) || ''; } catch (e) { return ''; } },
+    set: (k, v) => { try { localStorage.setItem(STORE + k, v); } catch (e) { /* private mode */ } },
+  };
+  const answered = () => store.get('answered').split(',').filter(Boolean);
+
+  function show(stepId) {
+    document.querySelectorAll('.step').forEach(s => s.classList.toggle('active', s.id === stepId));
+    window.scrollTo(0, 0);
+  }
+  function fail(msg) {
+    $('loading-msg').textContent = msg;
+    $('loading-msg').style.color = '#8b0000';
+    show('step-loading');
+  }
+
+  // ── Load the questions ──────────────────────────────────────────────────
+  async function loadQuestions() {
+    if (CONFIG.APPS_SCRIPT_URL.indexOf('http') !== 0) { fail('This page is not connected yet (missing web app address).'); return; }
+    try {
+      const url = CONFIG.APPS_SCRIPT_URL + '?action=questions&k=' + encodeURIComponent(ACCESS_KEY) + '&t=' + Date.now();
+      const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+      const data = await res.json();
+      if (!data.ok) { fail(data.error || 'The questions could not be loaded.'); return; }
+      questions = data.questions;
+      if (data.title) {
+        document.title = data.title;
+        document.querySelectorAll('.app-title').forEach(el => { el.textContent = data.title; });
+      }
+      if (!questions.length) { fail('There are no open questions right now. Check back later.'); return; }
+      $('name').value = store.get('name');
+      $('role').value = store.get('role');
+      nameChanged();
+      if ($('name').value.trim()) { renderQuestions(); show('step-questions'); }
+      else { show('step-name'); setTimeout(() => $('name').focus(), 50); }
+    } catch (err) {
+      fail('Couldn\'t load the questions. ' + err.message + ' Check your connection and reload the page.');
+    }
+  }
+
+  // ── Name ────────────────────────────────────────────────────────────────
+  function nameChanged() { $('btn-name').disabled = $('name').value.trim().length < 2; }
+  $('name').addEventListener('input', nameChanged);
+  $('name').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('btn-name').disabled) $('btn-name').click(); });
+  $('btn-name').addEventListener('click', () => {
+    store.set('name', $('name').value.trim());
+    store.set('role', $('role').value.trim());
+    renderQuestions();
+    show('step-questions');
+  });
+  $('btn-change-name').addEventListener('click', () => { show('step-name'); $('name').focus(); });
+
+  // ── Question list ───────────────────────────────────────────────────────
+  function renderQuestions() {
+    $('who').textContent = store.get('name');
+    const done = answered();
+    const list = $('q-list');
+    list.innerHTML = '';
+    questions.forEach(q => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-card';
+      const t = document.createElement('div'); t.className = 'q'; t.textContent = q.q; b.appendChild(t);
+      if (q.d) { const d = document.createElement('div'); d.className = 'd'; d.textContent = q.d; b.appendChild(d); }
+      if (done.indexOf(q.id) >= 0) { const c = document.createElement('div'); c.className = 'done'; c.textContent = '✓ You answered this'; b.appendChild(c); }
+      b.addEventListener('click', () => openQuestion(q));
+      list.appendChild(b);
+    });
+  }
+
+  function openQuestion(q) {
+    current = q;
+    $('rec-q').textContent = q.q;
+    $('rec-d').textContent = q.d || '';
+    $('rec-d').style.display = q.d ? 'block' : 'none';
+    $('already-notice').style.display = answered().indexOf(q.id) >= 0 ? 'block' : 'none';
+    $('note').value = '';
+    resetRecorder();
+    show('step-record');
+  }
+
+  $('btn-back').addEventListener('click', () => {
+    if (isBusy() && !confirm('Leave without sending this recording?')) return;
+    stopMic(); audioBlob = null;
+    renderQuestions(); show('step-questions');
+  });
+  $('btn-another').addEventListener('click', () => { renderQuestions(); show('step-questions'); });
+
+  // ── Microphone ──────────────────────────────────────────────────────────
+  function browserProblem() {
+    const ua = navigator.userAgent || '';
+    const inApp = /Instagram|FBAN|FBAV|Snapchat|GSA\/|Line\/|TikTok|LinkedInApp|Teams\//i.test(ua);
+    if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || inApp) {
+      const isIOS = /iPhone|iPad|iPod/.test(ua);
+      return 'This app can\'t use the microphone here. Copy the link and open it in ' + (isIOS ? 'Safari' : 'Chrome') + ' instead.';
+    }
+    return '';
+  }
+
+  function micHelp(err) {
+    const name = err && err.name;
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      return isIOS
+        ? 'Microphone access was blocked. Tap <b>aA</b> in the address bar → <b>Website Settings</b> → set Microphone to <b>Allow</b>, then tap <b>Start recording</b> again.'
+        : 'Microphone access was blocked. Click the icon to the left of the web address → allow the Microphone, then press <b>Start recording</b> again.';
+    }
+    if (name === 'NotFoundError') return 'No microphone was found on this device.';
+    if (name === 'NotReadableError') return 'Another app is using the microphone. Close it (Zoom, Teams, FaceTime…) and try again.';
+    return 'The microphone couldn\'t start (' + (name || 'unknown error') + '). Try again, or use a different device.';
+  }
+
+  function micError(html) {
+    $('mic-error').innerHTML = html;
+    $('mic-error').style.display = 'block';
+  }
+
+  function startMeter() {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      audioCtx.createMediaStreamSource(stream).connect(analyser);
+      const buf = new Uint8Array(analyser.fftSize);
+      const tick = () => {
+        analyser.getByteTimeDomainData(buf);
+        let peak = 0;
+        for (let i = 0; i < buf.length; i++) peak = Math.max(peak, Math.abs(buf[i] - 128));
+        const paused = recorder && recorder.state === 'paused';
+        $('meter-bar').style.width = paused ? '0%' : Math.min(100, peak / 64 * 100) + '%';
+        meterRaf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) { /* the meter is a nicety; recording works without it */ }
+  }
+
+  function stopMic() {
+    if (recorder && recorder.state !== 'inactive') { recorder.onstop = null; recorder.stop(); }
+    clearInterval(timer);
+    cancelAnimationFrame(meterRaf);
+    $('meter-bar').style.width = '0%';
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+  }
+
+  // ── Recording ───────────────────────────────────────────────────────────
+  function pickFormat() {
+    for (const f of FORMATS) {
+      try { if (MediaRecorder.isTypeSupported(f)) return f; } catch (e) { /* ignore */ }
+    }
+    return '';
+  }
+  const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const isBusy = () => !!audioBlob || (recorder && recorder.state !== 'inactive');
+  function seconds() { return elapsed + (recorder && recorder.state === 'recording' ? (Date.now() - segmentStart) / 1000 : 0); }
+  function setState(text, live) {
+    $('state-text').textContent = text;
+    $('recorder').classList.toggle('recording', !!live);
+  }
+
+  $('btn-record').addEventListener('click', async () => {
+    $('mic-error').style.display = 'none';
+    const problem = browserProblem();
+    if (problem) { micError(problem); return; }
+    $('btn-record').disabled = true;
+    setState('Starting the microphone…');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (err) {
+      $('btn-record').disabled = false;
+      setState('Ready when you are');
+      micError(micHelp(err));
+      return;
+    }
+    format = pickFormat();
+    const opts = { audioBitsPerSecond: 64000 };
+    if (format) opts.mimeType = format;
+    try { recorder = new MediaRecorder(stream, opts); }
+    catch (e) { recorder = new MediaRecorder(stream); }   // fall back to the browser's default
+    chunks = [];
+    recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = finishRecording;
+    elapsed = 0;
+    segmentStart = Date.now();
+    recorder.start(1000);
+    startMeter();
+
+    $('tips').style.display = 'none';
+    $('btn-record').style.display = 'none';
+    $('controls-live').style.display = 'flex';
+    $('btn-pause').textContent = '⏸ Pause';
+    setState('Recording', true);
+    const limit = CONFIG.MAX_MINUTES * 60;
+    timer = setInterval(() => {
+      const s = seconds();
+      $('clock').textContent = fmt(s);
+      if (recorder.state === 'recording' && limit - s <= 60) setState('Recording · ' + Math.ceil(limit - s) + 's left', true);
+      if (s >= limit) stopRecording();
+    }, 250);
+  });
+
+  $('btn-pause').addEventListener('click', () => {
+    if (!recorder) return;
+    if (recorder.state === 'recording') {
+      recorder.pause();
+      elapsed += (Date.now() - segmentStart) / 1000;
+      $('btn-pause').textContent = '▶ Resume';
+      setState('Paused');
+    } else if (recorder.state === 'paused') {
+      recorder.resume();
+      segmentStart = Date.now();
+      $('btn-pause').textContent = '⏸ Pause';
+      setState('Recording', true);
+    }
+  });
+
+  $('btn-stop').addEventListener('click', stopRecording);
+  function stopRecording() {
+    if (!recorder || recorder.state === 'inactive') return;
+    if (recorder.state === 'recording') elapsed += (Date.now() - segmentStart) / 1000;
+    clearInterval(timer);
+    recorder.stop();
+  }
+
+  function finishRecording() {
+    const type = (recorder && recorder.mimeType) || format || (chunks[0] && chunks[0].type) || 'audio/mp4';
+    audioBlob = new Blob(chunks, { type: type });
+    stopMic();   // release the microphone while they review
+    $('clock').textContent = fmt(elapsed);
+    setState('Recorded ' + fmt(elapsed));
+    $('controls-record').style.display = 'none';
+    $('review').src = URL.createObjectURL(audioBlob);
+    $('controls-review').style.display = 'block';
+    $('upload-error').style.display = 'none';
+    $('btn-submit').disabled = false;
+    if (elapsed < 3) showUploadError('That was very short. Send it anyway, or start over.', 'warn');
+  }
+
+  $('btn-redo').addEventListener('click', () => {
+    if (audioBlob && !confirm('Delete this recording and start over?')) return;
+    resetRecorder();
+  });
+
+  function resetRecorder() {
+    stopMic();
+    if ($('review').src) URL.revokeObjectURL($('review').src);
+    audioBlob = null; recorder = null; elapsed = 0;
+    $('review').removeAttribute('src');
+    $('clock').textContent = '0:00';
+    setState('Ready when you are');
+    $('mic-error').style.display = 'none';
+    $('controls-review').style.display = 'none';
+    $('controls-record').style.display = 'block';
+    $('controls-live').style.display = 'none';
+    $('btn-record').style.display = 'flex';
+    $('btn-record').disabled = false;
+    $('tips').style.display = 'block';
+  }
+
+  // ── Sending ─────────────────────────────────────────────────────────────
+  function showUploadError(msg, kind) {
+    const box = $('upload-error');
+    box.className = 'notice ' + (kind || 'error');
+    box.textContent = msg;
+    box.style.display = 'block';
+  }
+
+  function toBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      // The data URL's type can itself contain commas or semicolons, so cut after ";base64,".
+      r.onload = () => { const s = String(r.result); const i = s.indexOf(';base64,'); resolve(i >= 0 ? s.slice(i + 8) : ''); };
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  }
+
+  $('btn-submit').addEventListener('click', async () => {
+    if (!audioBlob || !current) return;
+    const btn = $('btn-submit');
+    btn.disabled = true;
+    $('btn-redo').disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Sending…';
+    $('upload-error').style.display = 'none';
+    try {
+      const payload = {
+        k: ACCESS_KEY,
+        qid: current.id,
+        name: store.get('name'),
+        role: store.get('role'),
+        mime: audioBlob.type,
+        seconds: Math.round(elapsed),
+        note: $('note').value.trim(),
+        device: (navigator.userAgent || '').slice(0, 120),
+        audio: await toBase64(audioBlob),
+      };
+      // text/plain keeps the browser from sending a pre-check request that Apps Script can't answer.
+      const res = await fetch(CONFIG.APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'The server did not accept the recording.');
+      const ids = answered(); if (ids.indexOf(current.id) < 0) ids.push(current.id);
+      store.set('answered', ids.join(','));
+      audioBlob = null;
+      $('done-title').textContent = 'Thank you, ' + store.get('name').split(' ')[0] + '!';
+      $('done-msg').textContent = data.take > 1
+        ? 'Your new answer was saved alongside your earlier one.'
+        : 'Your answer was saved.';
+      show('step-done');
+    } catch (err) {
+      showUploadError('Your answer wasn\'t sent: ' + err.message + ' Your recording is still here. Check your connection and tap Send again.');
+      btn.disabled = false;
+    } finally {
+      btn.textContent = 'Send answer';
+      $('btn-redo').disabled = false;
+    }
+  });
+
+  window.addEventListener('beforeunload', e => { if (isBusy()) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('pagehide', stopMic);
+
+  loadQuestions();
+})();
+</script>
+</body>
+</html>
