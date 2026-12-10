@@ -109,7 +109,7 @@
   <section class="step" id="step-questions">
     <div class="who-bar"><span>Answering as <strong id="who"></strong></span><button class="link-btn" id="btn-change-name">Change</button></div>
     <h1>Pick a question</h1>
-    <p class="subtitle" style="margin-bottom:14px">Answer as many as you like, one at a time.</p>
+    <p class="subtitle" style="margin-bottom:14px" id="q-intro">Answer as many as you like, one at a time.</p>
     <div class="q-list" id="q-list"></div>
   </section>
 
@@ -190,6 +190,7 @@
 
   // ── State ───────────────────────────────────────────────────────────────
   let questions = [];
+  let person = null;            // { name } when the link belongs to one person (People tab)
   let current = null;           // { id, q, d }
   let stream = null, recorder = null, chunks = [], audioBlob = null, format = '';
   let audioCtx = null, analyser = null, meterRaf = 0;
@@ -202,7 +203,10 @@
     get: k => { try { return localStorage.getItem(STORE + k) || ''; } catch (e) { return ''; } },
     set: (k, v) => { try { localStorage.setItem(STORE + k, v); } catch (e) { /* private mode */ } },
   };
-  const answered = () => store.get('answered').split(',').filter(Boolean);
+  // Answered questions are remembered per link, so two people sharing a device don't mix.
+  const answeredKey = 'answered:' + ACCESS_KEY;
+  const answered = () => store.get(answeredKey).split(',').filter(Boolean);
+  const myName = () => person ? person.name : store.get('name');
 
   function show(stepId) {
     document.querySelectorAll('.step').forEach(s => s.classList.toggle('active', s.id === stepId));
@@ -227,7 +231,16 @@
         document.title = data.title;
         document.querySelectorAll('.app-title').forEach(el => { el.textContent = data.title; });
       }
+      person = data.person || null;
       if (!questions.length) { fail('There are no open questions right now. Check back later.'); return; }
+      if (person) {
+        // A personal link: no name to type, and the greeting uses their name.
+        $('btn-change-name').style.display = 'none';
+        $('q-intro').textContent = 'Hi ' + person.name.split(' ')[0] + '! These questions are for you. ' +
+          'Answer out loud, as many as you like, one at a time. Talk as long as you like; you can listen back before you send.';
+        renderQuestions(); show('step-questions');
+        return;
+      }
       $('name').value = store.get('name');
       $('role').value = store.get('role');
       nameChanged();
@@ -252,7 +265,7 @@
 
   // ── Question list ───────────────────────────────────────────────────────
   function renderQuestions() {
-    $('who').textContent = store.get('name');
+    $('who').textContent = myName();
     const done = answered();
     const list = $('q-list');
     list.innerHTML = '';
@@ -487,7 +500,7 @@
       const payload = {
         k: ACCESS_KEY,
         qid: current.id,
-        name: store.get('name'),
+        name: myName(),
         role: store.get('role'),
         mime: audioBlob.type,
         seconds: Math.round(elapsed),
@@ -504,9 +517,9 @@
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'The server did not accept the recording.');
       const ids = answered(); if (ids.indexOf(current.id) < 0) ids.push(current.id);
-      store.set('answered', ids.join(','));
+      store.set(answeredKey, ids.join(','));
       audioBlob = null;
-      $('done-title').textContent = 'Thank you, ' + store.get('name').split(' ')[0] + '!';
+      $('done-title').textContent = 'Thank you, ' + myName().split(' ')[0] + '!';
       $('done-msg').textContent = data.take > 1
         ? 'Your new answer was saved alongside your earlier one.'
         : 'Your answer was saved.';
