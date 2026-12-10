@@ -54,6 +54,9 @@
     .q-card .q { font-weight: 650; font-size: 16px; line-height: 1.4; }
     .q-card .d { color: #666; font-size: 13.5px; line-height: 1.45; margin-top: 4px; }
     .q-card .done { color: var(--green); font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .q-card.own { border-style: dashed; background: #fcfcfc; }
+    .topic-wrap { margin-bottom: 14px; }
+    .topic-wrap .field-label { margin-top: 0; }
 
     /* Recorder */
     .q-box { background: #fdf8ee; border: 1.5px solid #e8d9a0; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
@@ -122,6 +125,11 @@
       You've already answered this one. If you send another answer, both are kept.
     </div>
     <div class="notice error" id="mic-error" style="display:none"></div>
+
+    <div class="topic-wrap" id="topic-wrap" style="display:none">
+      <label class="field-label" for="topic">Your topic</label>
+      <input id="topic" type="text" maxlength="150" autocomplete="off" placeholder="A short title, e.g. How the novice tournament started">
+    </div>
 
     <div class="small tips" id="tips">
       <strong>Before you record</strong>
@@ -272,10 +280,10 @@
     questions.forEach(q => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'q-card';
+      b.className = 'q-card' + (q.own ? ' own' : '');
       const t = document.createElement('div'); t.className = 'q'; t.textContent = q.q; b.appendChild(t);
       if (q.d) { const d = document.createElement('div'); d.className = 'd'; d.textContent = q.d; b.appendChild(d); }
-      if (done.indexOf(q.id) >= 0) { const c = document.createElement('div'); c.className = 'done'; c.textContent = '✓ You answered this'; b.appendChild(c); }
+      if (!q.own && done.indexOf(q.id) >= 0) { const c = document.createElement('div'); c.className = 'done'; c.textContent = '✓ You answered this'; b.appendChild(c); }
       b.addEventListener('click', () => openQuestion(q));
       list.appendChild(b);
     });
@@ -286,7 +294,9 @@
     $('rec-q').textContent = q.q;
     $('rec-d').textContent = q.d || '';
     $('rec-d').style.display = q.d ? 'block' : 'none';
-    $('already-notice').style.display = answered().indexOf(q.id) >= 0 ? 'block' : 'none';
+    $('already-notice').style.display = !q.own && answered().indexOf(q.id) >= 0 ? 'block' : 'none';
+    $('topic-wrap').style.display = q.own ? 'block' : 'none';
+    $('topic').value = '';
     $('note').value = '';
     resetRecorder();
     show('step-record');
@@ -491,6 +501,11 @@
 
   $('btn-submit').addEventListener('click', async () => {
     if (!audioBlob || !current) return;
+    if (current.own && !$('topic').value.trim()) {
+      showUploadError('Give your topic a short title (at the top of the page), then send.');
+      $('topic').focus();
+      return;
+    }
     const btn = $('btn-submit');
     btn.disabled = true;
     $('btn-redo').disabled = true;
@@ -500,8 +515,9 @@
       const payload = {
         k: ACCESS_KEY,
         qid: current.id,
+        topic: current.own ? $('topic').value.trim() : '',
         name: myName(),
-        role: store.get('role'),
+        role: person ? '' : store.get('role'),   // personal links have no role field
         mime: audioBlob.type,
         seconds: Math.round(elapsed),
         note: $('note').value.trim(),
@@ -516,8 +532,10 @@
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || 'The server did not accept the recording.');
-      const ids = answered(); if (ids.indexOf(current.id) < 0) ids.push(current.id);
-      store.set(answeredKey, ids.join(','));
+      if (!current.own) {   // own topics can be answered any number of times
+        const ids = answered(); if (ids.indexOf(current.id) < 0) ids.push(current.id);
+        store.set(answeredKey, ids.join(','));
+      }
       audioBlob = null;
       $('done-title').textContent = 'Thank you, ' + myName().split(' ')[0] + '!';
       $('done-msg').textContent = data.take > 1
